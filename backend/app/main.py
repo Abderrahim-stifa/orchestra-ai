@@ -26,6 +26,61 @@ class Task(BaseModel):
     max_attempts:int=8
     max_seconds:int=120
 
+
+@app.get("/api/setup/status")
+async def setup_status():
+    """Detect a local Ollama installation without requiring API keys."""
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            response = await client.get("http://127.0.0.1:11434/api/tags")
+            response.raise_for_status()
+            models = response.json().get("models", [])
+        with db() as c:
+            configured = c.execute(
+                "SELECT id,name,model FROM providers WHERE kind='ollama' AND enabled=1"
+            ).fetchall()
+        return {
+            "ollama_available": True,
+            "models": [{"name": x.get("name", "")} for x in models],
+            "configured": [dict(x) for x in configured],
+            "needs_model": len(models) == 0,
+        }
+    except Exception:
+        return {
+            "ollama_available": False,
+            "models": [],
+            "configured": [],
+            "needs_model": False,
+        }
+
+
+@app.post("/api/setup/connect-ollama")
+async def connect_ollama():
+    """Register the first already-downloaded local model; never downloads silently."""
+    try:
+        async with httpx.AsyncClient(timeout=3) as client:
+            response = await client.get("http://127.0.0.1:11434/api/tags")
+            response.raise_for_status()
+            models = response.json().get("models", [])
+    except Exception:
+        raise HTTPException(503, "لم نعثر على Ollama يعمل على هذا الجهاز.")
+    if not models:
+        raise HTTPException(409, "Ollama يعمل، لكن لا يوجد نموذج محمّل بعد.")
+    model = models[0].get("name")
+    if not model:
+        raise HTTPException(422, "تعذر تحديد اسم النموذج المحلي.")
+    with db() as c:
+        c.execute(
+            """INSERT OR REPLACE INTO providers
+            (id,name,kind,base_url,model,api_key,external,free_tier,
+             quota_remaining,quota_source,priority,enabled)
+            VALUES(?,?,?,?,?,NULL,0,1,NULL,'local',0,1)""",
+            ("ollama-auto", "النموذج المحلي", "ollama",
+             "http://127.0.0.1:11434", model)
+        )
+    return {"connected": True, "model": model}
+
+
 @app.get("/api/health")
 def health(): return {"status":"ok","name":"ORCHESTRA AI"}
 
