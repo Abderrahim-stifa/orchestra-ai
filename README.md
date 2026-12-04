@@ -1,6 +1,7 @@
 # ORCHESTRA AI MVP
 
-**Copyright © 2026 Abderrahim Stifa (@Abderrahim-stifa). All rights reserved.**
+**Copyright © 2026 Abderrahim Stifa (@Abderrahim-stifa). All rights reserved.**  
+تفاصيل الملكية وحقوق الاستخدام: [COPYRIGHT.md](COPYRIGHT.md) · [LICENSE](LICENSE).
 
 هذا المشروع وواجهته وكوده من حقوق صاحب المشروع المذكور أعلاه. لا يُمنح أي ترخيص لإعادة الاستخدام أو التوزيع أو التعديل إلا بموافقة كتابية من صاحب الحقوق.
 منصة عربية لتنسيق موارد الذكاء الاصطناعي وفق مبدأ المجاني أولاً.
