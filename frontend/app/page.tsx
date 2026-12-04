@@ -1,0 +1,20 @@
+"use client";
+import {useEffect,useState} from "react";
+const API=process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000";
+export default function Home(){
+ const [prompt,S]=useState(""),[consent,C]=useState(false),[providers,P]=useState<any[]>([]),
+ [tasks,T]=useState<any[]>([]),[notice,N]=useState(""),[busy,B]=useState(false),
+ [show,A]=useState(false),[f,F]=useState<any>({id:"",name:"",kind:"ollama",base_url:"http://localhost:11434",model:"llama3",api_key:"",external:false,free_tier:true,priority:10});
+ async function load(){try{let [p,t]=await Promise.all([fetch(API+"/api/providers"),fetch(API+"/api/tasks")]);P(await p.json());T(await t.json())}catch{N("تعذر الاتصال بالخادم")}}
+ useEffect(()=>{load()},[]);
+ async function send(e:any){e.preventDefault();B(true);N("");try{let r=await fetch(API+"/api/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,external_data_consent:consent})});let d=await r.json();N(d.status==="completed"?"اكتملت المهمة عبر "+d.provider:d.message||"حُفظت المهمة");S("");await load()}catch{N("فشل الاتصال")}finally{B(false)}}
+ async function add(e:any){e.preventDefault();let r=await fetch(API+"/api/providers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(f)});if(r.ok){A(false);N("تمت إضافة المزوّد");load()}else N((await r.json()).detail||"تعذرت الإضافة")}
+ return <main className="wrap"><header><div><small>FREE-FIRST ORCHESTRATION</small><h1>ORCHESTRA <em>AI</em></h1><p>وجّه المهام إلى الموارد المجانية والمحلية، مع الاحتفاظ بسياق التنفيذ.</p></div><button className="light" onClick={()=>A(!show)}>إضافة مزوّد ＋</button></header>
+ {notice&&<aside>{notice}</aside>}
+ <div className="columns"><section className="card"><h2>ما المهمة التي تريد إنجازها؟</h2><p>اكتب طلبك باللغة الطبيعية.</p><form onSubmit={send}><textarea value={prompt} onChange={e=>S(e.target.value)} placeholder="مثال: ابحث وقارن واكتب تقريرًا عن..." required/><label><input type="checkbox" checked={consent} onChange={e=>C(e.target.checked)}/> أوافق على إرسال بيانات هذه المهمة إلى المزوّدين الخارجيين المسجلين.</label><button disabled={busy}>{busy?"جارٍ التنفيذ":"ابدأ التنفيذ ←"}</button></form></section>
+ <section className="card"><h2>مركز الموارد</h2><div className="metric">{providers.length}<small>مزوّد مسجل</small></div><div className="metric">{providers.filter(x=>x.enabled).length}<small>مزوّد مفعّل</small></div><p className="muted">الحصص غير المعروفة لا تُعامل كرصيد مجاني مؤكد.</p></section></div>
+ {show&&<section className="card"><h2>إضافة مزوّد</h2><form className="form" onSubmit={add}>{["id","name","base_url","model"].map(k=><input key={k} placeholder={k} required value={f[k]} onChange={e=>F({...f,[k]:e.target.value})}/>)}<select value={f.kind} onChange={e=>F({...f,kind:e.target.value,external:e.target.value!=="ollama"})}><option value="ollama">Ollama محلي</option><option value="openai_compatible">OpenAI-compatible API</option></select>{f.external&&<><input placeholder="مفتاح API" type="password" value={f.api_key} onChange={e=>F({...f,api_key:e.target.value})}/><label><input type="checkbox" checked={f.free_tier} onChange={e=>F({...f,free_tier:e.target.checked})}/> خطة مجانية موثقة</label></>}<button>حفظ</button></form></section>}
+ <section className="card"><h2>الوكلاء المسجلون</h2>{providers.length===0?<p className="muted">لا يوجد مزوّدون. ابدأ بإضافة Ollama أو واجهة API رسمية.</p>:<div className="table"><div className="row head"><span>الاسم</span><span>النموذج</span><span>الحصة</span></div>{providers.map(p=><div className="row" key={p.id}><span>{p.name}</span><span>{p.model}</span><span>{p.quota_remaining??"غير معروفة"}</span></div>)}</div>}</section>
+ <section className="card"><h2>المهام الأخيرة</h2>{tasks.length===0?<p className="muted">لا توجد مهام بعد.</p>:tasks.map(t=><details className="task" key={t.id}><summary>{t.prompt} — {t.status}</summary>{t.result&&<pre>{t.result}</pre>}{t.error&&<pre>{t.error}</pre>}</details>)}</section>
+ <footer>ORCHESTRA AI · نسخة أولية · احترام حصص وشروط المزوّدين إلزامي.</footer></main>
+}
