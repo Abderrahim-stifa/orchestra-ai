@@ -1,0 +1,101 @@
+import uuid, json, asyncio
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import Optional
+from .db import db, init
+from .providers.core import run, ProviderFailure
+
+app=FastAPI(title="ORCHESTRA AI API",version="0.1.0")
+app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000"],
+ allow_methods=["*"],allow_headers=["*"],allow_credentials=True)
+
+@app.on_event("startup")
+def startup(): init()
+
+class Provider(BaseModel):
+    id:str; name:str; kind:str; base_url:str; model:str
+    api_key:Optional[str]=None
+    external:bool=True; free_tier:bool=False
+    quota_remaining:Optional[float]=None; quota_source:Optional[str]=None
+    priority:int=100
+
+class Task(BaseModel):
+    prompt:str
+    external_data_consent:bool=False
+    max_attempts:int=8
+    max_seconds:int=120
+
+@app.get("/api/health")
+def health(): return {"status":"ok","name":"ORCHESTRA AI"}
+
+@app.get("/api/providers")
+def providers():
+    with db() as c:
+        return [dict(x) for x in c.execute(
+          "SELECT id,name,kind,model,external,free_tier,quota_remaining,quota_source,enabled FROM providers ORDER BY priority")]
+
+@app.post("/api/providers")
+def add_provider(p:Provider):
+    if p.external and not p.base_url.startswith("https://"):
+        raise HTTPException(400,"يجب استخدام HTTPS للمزوّد الخارجي")
+    with db() as c:
+        c.execute("""INSERT OR REPLACE INTO providers
+        (id,name,kind,base_url,model,api_key,external,free_tier,quota_remaining,quota_source,priority,enabled)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,1)""",
+        (p.id,p.name,p.kind,p.base_url,p.model,p.api_key,int(p.external),int(p.free_tier),
+         p.quota_remaining,p.quota_source,p.priority))
+    return {"saved":True,"notice":"نسخة تجريبية: مفاتيح API تحتاج تشفيرًا قبل الإنتاج"}
+
+@app.get("/api/tasks")
+def tasks():
+    with db() as c:
+        return [dict(x) for x in c.execute("SELECT * FROM tasks ORDER BY created_at DESC LIMIT 50")]
+
+@app.post("/api/tasks")
+async def create_task(t:Task):
+    if not t.prompt.strip(): raise HTTPException(400,"الطلب فارغ")
+    tid=str(uuid.uuid4())
+    with db() as c:
+        c.execute("INSERT INTO tasks(id,prompt,status) VALUES(?,?,?)",(tid,t.prompt,"running"))
+        ps=[dict(x) for x in c.execute("SELECT * FROM providers WHERE enabled=1")]
+    ps=[p for p in ps if not p["external"] or t.external_data_consent]
+    ps.sort(key=lambda p:(0 if not p["external"] or p["free_tier"] else 1,
+                          0 if p["quota_remaining"] is not None and p["quota_remaining"]>0 else 1,
+                          p["priority"]))
+    errors=[]
+    for p in ps[:max(1,min(t.max_attempts,20))]:
+        try:
+            result=await asyncio.wait_for(run(p,t.prompt),timeout=max(5,min(t.max_seconds,600)))
+            with db() as c:
+                c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
+                          (tid,p["name"],"success","اكتمل"))
+                c.execute("UPDATE tasks SET status='completed',result=?,provider=? WHERE id=?",
+                          (result,p["name"],tid))
+            return {"task_id":tid,"status":"completed","provider":p["name"],"result":result}
+        except Exception as e:
+            msg=str(e) or "تعذر التنفيذ"
+            errors.append({"provider":p["name"],"error":msg})
+            with db() as c:
+                c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
+                          (tid,p["name"],"failed",msg))
+    with db() as c:
+        c.execute("UPDATE tasks SET status='waiting',error=? WHERE id=?",
+                  (json.dumps(errors,ensure_ascii=False),tid))
+    return {"task_id":tid,"status":"waiting","errors":errors,
+            "message":"لم ينجح أي مزوّد مؤهل؛ حُفظت المهمة."}
+
+@app.get("/api/tasks/{tid}")
+def task_detail(tid:str):
+    with db() as c:
+        t=c.execute("SELECT * FROM tasks WHERE id=?",(tid,)).fetchone()
+        logs=c.execute("SELECT * FROM executions WHERE task_id=?",(tid,)).fetchall()
+    if not t: raise HTTPException(404,"المهمة غير موجودة")
+    return {"task":dict(t),"executions":[dict(x) for x in logs]}
+
+@app.post("/api/tasks/{tid}/stop")
+def stop(tid:str):
+    with db() as c:
+        cur=c.execute("UPDATE tasks SET status='stopped' WHERE id=? AND status IN ('running','waiting')",(tid,))
+        if not cur.rowcount: raise HTTPException(404,"المهمة غير قابلة للإيقاف")
+    return {"stopped":True}
