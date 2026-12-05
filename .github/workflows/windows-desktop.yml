@@ -51,6 +51,32 @@ jobs:
           pyinstaller --noconfirm --clean --onefile --name orchestra-backend --distpath src-tauri/binaries --paths ../backend --collect-all uvicorn --collect-all fastapi --hidden-import app.main ../backend/desktop_entry.py
           Move-Item -Force src-tauri/binaries/orchestra-backend.exe src-tauri/binaries/orchestra-backend-x86_64-pc-windows-msvc.exe
 
+      - name: Generate Windows app icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path frontend/src-tauri/icons | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $bitmap = New-Object System.Drawing.Bitmap 256, 256
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          $graphics.Clear([System.Drawing.Color]::FromArgb(15, 118, 110))
+          $font = New-Object System.Drawing.Font("Arial", 104, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+          $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+          $format = New-Object System.Drawing.StringFormat
+          $format.Alignment = [System.Drawing.StringAlignment]::Center
+          $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+          $graphics.DrawString("O", $font, $brush, (New-Object System.Drawing.RectangleF(0, 0, 256, 256)), $format)
+          $pngPath = "frontend/src-tauri/icons/icon.png"
+          $icoPath = "frontend/src-tauri/icons/icon.ico"
+          $bitmap.Save((Join-Path (Get-Location) $pngPath), [System.Drawing.Imaging.ImageFormat]::Png)
+          $icon = [System.Drawing.Icon]::FromHandle($bitmap.GetHicon())
+          $stream = [System.IO.File]::Open($icoPath, [System.IO.FileMode]::Create)
+          $icon.Save($stream)
+          $stream.Dispose()
+          $icon.Dispose()
+          $graphics.Dispose()
+          $bitmap.Dispose()
+
       - name: Build Windows installers
         working-directory: frontend
         run: npm run tauri -- build --target x86_64-pc-windows-msvc
