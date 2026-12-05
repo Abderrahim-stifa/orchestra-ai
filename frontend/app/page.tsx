@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-const API=process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000";
+const API=process.env.NEXT_PUBLIC_API_URL||"http://127.0.0.1:8000";
 export default function Home(){
  const [prompt,S]=useState(""),[consent,C]=useState(false),[providers,P]=useState<any[]>([]),
  [tasks,T]=useState<any[]>([]),[notice,N]=useState(""),[busy,B]=useState(false),
