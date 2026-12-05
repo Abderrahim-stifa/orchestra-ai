@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ORCHESTRA AI",
+  "version": "0.1.0",
+  "identifier": "com.abderrahimstifa.orchestraai",
+  "build": {
+    "beforeDevCommand": "npm run dev -- --hostname 127.0.0.1",
+    "devUrl": "http://127.0.0.1:3000",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../out"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ORCHESTRA AI",
+        "width": 1280,
+        "height": 850,
+        "minWidth": 900,
+        "minHeight": 650,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' asset: http://asset.localhost; connect-src ipc: http://ipc.localhost http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:11434 https:; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "externalBin": ["binaries/orchestra-backend"],
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": false,
+        "languages": ["Arabic", "English"]
+      }
+    }
+  }
+}
