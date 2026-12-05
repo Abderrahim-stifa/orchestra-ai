@@ -55,3 +55,19 @@ footer{border-color:#26364b;color:#91a7c0}
 footer .copyright{background:#14243a;border:1px solid #2a425c;color:#c7d9eb}
 footer span:first-child{color:#75e6d4}
 @media(max-width:760px){.mail-mini{padding:7px 8px}.top-actions{flex-direction:row;align-items:center;flex-wrap:wrap}.live-pill{display:none}.hero{border-radius:15px}}
+
+/* Calm luminous gradient palette */
+html,body{background:radial-gradient(ellipse at 12% 8%,#26384b55 0%,transparent 36%),radial-gradient(ellipse at 88% 22%,#29344e55 0%,transparent 34%),linear-gradient(145deg,#0d1726 0%,#111d2d 48%,#151b30 100%)}
+.brand-mark{background:linear-gradient(135deg,#a4e8d8 0%,#a9c5ef 54%,#c6b5e9 100%);border-color:#d2e8f2;box-shadow:0 0 18px #a4dccc20,0 0 32px #a9c5ef16}
+.brand em{background:linear-gradient(90deg,#a4e8d8,#a9c5ef 58%,#c6b5e9);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero{background:radial-gradient(ellipse at 82% 0%,#779cb533 0%,transparent 48%),linear-gradient(112deg,#1a2b40 0%,#20384b 52%,#30334d 100%);border-color:#40536b;box-shadow:inset 0 1px #ffffff0c,0 14px 38px #02091435}
+.hero h1 em{color:#b9eadf;text-shadow:0 0 22px #a5e8dc20}.hero .eyebrow,.eyebrow{color:#a5dccc}
+.button-primary{background:linear-gradient(105deg,#a0dfd0 0%,#a9c7ee 58%,#c1b3e8 100%);color:#17263a;box-shadow:0 6px 18px #9fc9df20}.button-primary:hover{box-shadow:0 8px 22px #a9c7ee30}
+.live-pill{background:linear-gradient(110deg,#172f35,#1c2e40);border-color:#3c5d62;color:#b5e8dc}
+.mail-mini{background:linear-gradient(125deg,#1c3042,#292c45);border-color:#40546a;color:#d1e2ef}.mail-mini:hover{border-color:#a5dccc;color:#c8f1e7;box-shadow:0 0 14px #a5dccc18}
+.card,.composer.card,.provider-form{background:linear-gradient(145deg,#17263a 0%,#142237 58%,#1b2036 100%);border-color:#34465e}
+.composer textarea,.form input,.form select{background:linear-gradient(145deg,#0f1b2c,#121d30);border-color:#34465b}
+.composer textarea:focus,.form input:focus,.form select:focus{border-color:#9bdacb;box-shadow:0 0 0 3px #9bdacb16}
+.setup-card{background:linear-gradient(110deg,#182c3e,#1c3440 55%,#292b42);border-color:#405565}
+.notice{background:linear-gradient(110deg,#18332f,#1d3040);border-color:#45665e;color:#c2eadc}
+footer .copyright{background:linear-gradient(110deg,#1b2d40,#262b42);border-color:#40516a;color:#d0dfec}
