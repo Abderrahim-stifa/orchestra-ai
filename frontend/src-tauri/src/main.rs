@@ -1,7 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::sync::Mutex;
 use tauri::Manager;
-use tauri_plugin_shell::ShellExt;
+use tauri_plugin_shell::{process::CommandChild, ShellExt};
+
+struct BackendProcess(Mutex<Option<CommandChild>>);
 
 fn main() {
     tauri::Builder::default()
@@ -11,17 +14,17 @@ fn main() {
             std::fs::create_dir_all(&data_dir)?;
             let data_dir = data_dir.to_string_lossy().to_string();
 
-            let (mut events, _child) = app
+            let (mut events, child) = app
                 .shell()
                 .sidecar("orchestra-backend")?
                 .env("ORCHESTRA_DATA_DIR", data_dir)
-                .args(["--desktop"])
                 .spawn()?;
 
+            app.manage(BackendProcess(Mutex::new(Some(child))));
+
             tauri::async_runtime::spawn(async move {
-                use tauri_plugin_shell::process::CommandEvent;
                 while let Some(event) = events.recv().await {
-                    if let CommandEvent::Terminated(payload) = event {
+                    if let tauri_plugin_shell::process::CommandEvent::Terminated(payload) = event {
                         eprintln!("ORCHESTRA backend stopped: {:?}", payload);
                         break;
                     }
