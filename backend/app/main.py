@@ -97,16 +97,16 @@ async def create_task(t:Task):
     deadline=loop.time()+timeout
     winner=None
     while (next_index<len(candidates) or pending) and loop.time()<deadline:
-        if next_index<len(candidates) and (not pending or loop.time()>=next_launch):
+        if next_index<len(candidates) and len(pending)<3 and (not pending or loop.time()>=next_launch):
             provider=candidates[next_index]
             pending[asyncio.create_task(run(provider,t.prompt))]=provider
             # First fallback is launched after a short head start; subsequent
             # fallbacks are also staggered to avoid unnecessary duplicate work.
             next_index+=1
-            next_launch=loop.time()+1.25
+            next_launch=loop.time()+0.7
         if not pending:
             continue
-        wait_for=min(max(0.01,next_launch-loop.time()),max(0.01,deadline-loop.time())) if next_index<len(candidates) else max(0.01,deadline-loop.time())
+        wait_for=min(max(0.01,next_launch-loop.time()),max(0.01,deadline-loop.time())) if next_index<len(candidates) and len(pending)<3 else max(0.01,deadline-loop.time())
         done,_=await asyncio.wait(set(pending),timeout=wait_for,return_when=asyncio.FIRST_COMPLETED)
         for task in done:
             provider=pending.pop(task)
