@@ -8,7 +8,7 @@ from .db import db, init
 from .providers.core import run, ProviderFailure
 
 app=FastAPI(title="ORCHESTRA AI API",version="0.1.0")
-app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000"],
+app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000","http://127.0.0.1:3000","http://tauri.localhost","tauri://localhost"],
  allow_methods=["*"],allow_headers=["*"],allow_credentials=True)
 
 @app.on_event("startup")
