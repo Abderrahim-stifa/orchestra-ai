@@ -11,7 +11,11 @@ app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000","http:/
  allow_methods=["*"],allow_headers=["*"],allow_credentials=True)
 
 @app.on_event("startup")
-def startup(): init()
+def startup():
+    init()
+    # Remove legacy Ollama entries so they can never be selected after upgrade.
+    with db() as c:
+        c.execute("DELETE FROM providers WHERE kind='ollama'")
 
 class Provider(BaseModel):
     id:str; name:str; kind:str; base_url:str; model:str
