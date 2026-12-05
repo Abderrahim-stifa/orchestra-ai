@@ -137,32 +137,61 @@ async def create_task(t:Task):
                           0 if p["quota_remaining"] is not None and p["quota_remaining"]>0 else 1,
                           p["priority"]))
     errors=[]
-    if not ps:
-        message=("يوجد مزوّد خارجي، لكن يلزم إذنك قبل إرسال المهمة إليه." if available_count else
-                 "لم يُعثر على محرك ذكاء اصطناعي محلي أو مزوّد متصل. شغّل Ollama مع نموذج محلي؛ سيكتشفه ORCHESTRA ويربطه تلقائياً، أو أضف مزوّداً بعد موافقتك.")
+    # Staggered hedged execution: start the best-ranked provider immediately,
+    # then launch a fallback only if the current attempt has not answered quickly.
+    # This reduces idle time without firing every provider (and charging for all) at once.
+    candidates=ps[:max(1,min(t.max_attempts,20))]
+    timeout=max(5,min(t.max_seconds,600))
+    pending={}
+    next_index=0
+    loop=asyncio.get_running_loop()
+    next_launch=loop.time()
+    deadline=loop.time()+timeout
+    winner=None
+    while (next_index<len(candidates) or pending) and loop.time()<deadline:
+        if next_index<len(candidates) and (not pending or loop.time()>=next_launch):
+            provider=candidates[next_index]
+            pending[asyncio.create_task(run(provider,t.prompt))]=provider
+            # First fallback is launched after a short head start; subsequent
+            # fallbacks are also staggered to avoid unnecessary duplicate work.
+            next_index+=1
+            next_launch=loop.time()+1.25
+        if not pending:
+            continue
+        wait_for=min(max(0.01,next_launch-loop.time()),max(0.01,deadline-loop.time())) if next_index<len(candidates) else max(0.01,deadline-loop.time())
+        done,_=await asyncio.wait(set(pending),timeout=wait_for,return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            provider=pending.pop(task)
+            try:
+                winner=(task.result(),provider["name"])
+            except Exception as exc:
+                errors.append({"provider":provider["name"],"error":str(exc) or "تعذر التنفيذ"})
+        if winner:
+            break
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending,return_exceptions=True)
+    if winner:
+        result=winner[0]
+        # Record the successful provider from the task result mapping.
+        provider_name=winner[1]
         with db() as c:
-            c.execute("UPDATE tasks SET status='failed',error=? WHERE id=?",(message,tid))
-        return {"task_id":tid,"status":"needs_setup","message":message}
-    for p in ps[:max(1,min(t.max_attempts,20))]:
-        try:
-            result=await asyncio.wait_for(run(p,t.prompt),timeout=max(5,min(t.max_seconds,600)))
-            with db() as c:
-                c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
-                          (tid,p["name"],"success","اكتمل"))
-                c.execute("UPDATE tasks SET status='completed',result=?,provider=? WHERE id=?",
-                          (result,p["name"],tid))
-            return {"task_id":tid,"status":"completed","provider":p["name"],"result":result}
-        except Exception as e:
-            msg=str(e) or "تعذر التنفيذ"
-            errors.append({"provider":p["name"],"error":msg})
-            with db() as c:
-                c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
-                          (tid,p["name"],"failed",msg))
+            c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
+                      (tid,provider_name,"success","اكتمل"))
+            c.execute("UPDATE tasks SET status='completed',result=?,provider=? WHERE id=?",
+                      (result,provider_name,tid))
+        return {"task_id":tid,"status":"completed","provider":provider_name,"result":result}
+    if not errors:
+        errors.append({"error":"انتهت المهلة المحددة للتنفيذ"})
     with db() as c:
+        for error in errors:
+            c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
+                      (tid,error.get("provider","مزوّد غير محدد"),"failed",error["error"]))
         c.execute("UPDATE tasks SET status='failed',error=? WHERE id=?",
                   (json.dumps(errors,ensure_ascii=False),tid))
     return {"task_id":tid,"status":"failed","errors":errors,
-            "message":"تعذّر التنفيذ عبر المزوّدين المتصلين. لم نترك المهمة معلّقة؛ راجع تفاصيل الخطأ ثم أعد المحاولة."}
+            "message":"تعذّر إكمال المهمة عبر الموارد المتاحة."}
 
 @app.get("/api/tasks/{tid}")
 def task_detail(tid:str):
