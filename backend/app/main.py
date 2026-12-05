@@ -85,6 +85,22 @@ async def connect_ollama():
 @app.get("/api/health")
 def health(): return {"status":"ok","name":"ORCHESTRA AI"}
 
+@app.get("/api/providers/catalog")
+def provider_catalog():
+    """Known provider integrations; credentials and account access remain user-controlled."""
+    return [
+        {"id":"ollama","name":"Ollama","kind":"ollama","base_url":"http://127.0.0.1:11434","model":"choose-local-model","auth":"none","free":"local; requires a downloaded model"},
+        {"id":"openai","name":"OpenAI","kind":"openai_compatible","base_url":"https://api.openai.com/v1","model":"gpt-4.1-mini","auth":"api_key","free":"no guaranteed free API tier"},
+        {"id":"deepseek","name":"DeepSeek","kind":"openai_compatible","base_url":"https://api.deepseek.com/v1","model":"deepseek-chat","auth":"api_key","free":"check current account credits and pricing"},
+        {"id":"groq","name":"Groq","kind":"openai_compatible","base_url":"https://api.groq.com/openai/v1","model":"llama-3.3-70b-versatile","auth":"api_key","free":"rate-limited free developer tier may be available"},
+        {"id":"cerebras","name":"Cerebras","kind":"openai_compatible","base_url":"https://api.cerebras.ai/v1","model":"llama3.1-8b","auth":"api_key","free":"check current developer tier"},
+        {"id":"openrouter","name":"OpenRouter","kind":"openai_compatible","base_url":"https://openrouter.ai/api/v1","model":"openrouter/free","auth":"api_key","free":"free models subject to availability and limits"},
+        {"id":"mistral","name":"Mistral","kind":"openai_compatible","base_url":"https://api.mistral.ai/v1","model":"mistral-small-latest","auth":"api_key","free":"check current account tier"},
+        {"id":"anthropic","name":"Anthropic Claude","kind":"anthropic","base_url":"https://api.anthropic.com","model":"claude-3-5-haiku-latest","auth":"api_key","free":"no guaranteed free API tier"},
+        {"id":"gemini","name":"Google Gemini","kind":"gemini","base_url":"https://generativelanguage.googleapis.com","model":"gemini-2.0-flash","auth":"api_key","free":"free quota may be available; region and model limits apply"}
+    ]
+
+
 @app.get("/api/providers")
 def providers():
     with db() as c:
