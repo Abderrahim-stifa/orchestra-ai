@@ -1,6 +1,12 @@
+import os
 import sqlite3
 from pathlib import Path
-DB = Path(__file__).resolve().parent.parent / "orchestra.db"
+
+_default_db = Path(__file__).resolve().parent.parent / "orchestra.db"
+_data_dir = os.environ.get("ORCHESTRA_DATA_DIR")
+if _data_dir:
+    Path(_data_dir).mkdir(parents=True, exist_ok=True)
+DB = Path(_data_dir) / "orchestra.db" if _data_dir else _default_db
 def db():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
