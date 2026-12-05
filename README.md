@@ -1,4 +1,7 @@
-# ORCHESTRA AI MVP
+# ORCHESTRA AI
+
+<p align="center"><img src="assets/orchestra-ai-icon.svg" alt="ORCHESTRA AI app icon" width="180"/></p>
+
 
 **Copyright © 2026 Abderrahim Stifa (@Abderrahim-stifa). All rights reserved.**  
 تفاصيل الملكية وحقوق الاستخدام: [COPYRIGHT.md](COPYRIGHT.md) · [LICENSE](LICENSE).
