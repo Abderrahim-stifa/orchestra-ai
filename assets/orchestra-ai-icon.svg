@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071329"/><stop offset=".55" stop-color="#102c59"/><stop offset="1" stop-color="#24164c"/></linearGradient>
+  <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#39e7ff"/><stop offset=".52" stop-color="#438dff"/><stop offset="1" stop-color="#c17aff"/></linearGradient>
+  <linearGradient id="brain" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6af1ff"/><stop offset="1" stop-color="#c69aff"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="5" y="5" width="246" height="246" rx="58" fill="url(#bg)" stroke="#345b91" stroke-width="2"/>
+<circle cx="128" cy="128" r="82" fill="none" stroke="#42dfff" stroke-opacity=".18" stroke-width="2"/>
+<circle cx="128" cy="128" r="68" fill="none" stroke="url(#ring)" stroke-width="12" filter="url(#glow)"/>
+<ellipse cx="128" cy="128" rx="96" ry="31" transform="rotate(-32 128 128)" fill="none" stroke="url(#ring)" stroke-width="7" filter="url(#glow)"/>
+<path d="M124 83c-17-8-34 4-34 22-14 9-15 29-2 39-5 18 8 33 25 31 5 13 17 17 25 7V91c-4-7-8-9-14-8Z" fill="none" stroke="#65eaff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M132 83c17-8 34 4 34 22 14 9 15 29 2 39 5 18-8 33-25 31-5 13-17 17-25 7V91c4-7 8-9 14-8Z" fill="none" stroke="#bd91ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M128 91v91M122 108h-18l-9 10v10M134 108h18l9 10v10M122 145h-17l-9 10M134 145h17l9 10" fill="none" stroke="url(#brain)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#8beeff"><circle cx="95" cy="128" r="4"/><circle cx="96" cy="155" r="4"/></g><g fill="#c6a0ff"><circle cx="161" cy="128" r="4"/><circle cx="160" cy="155" r="4"/></g>
+</svg>
