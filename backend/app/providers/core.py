@@ -7,11 +7,6 @@ async def run(p, prompt):
     base=p["base_url"].rstrip("/")
     model=p["model"]
     key=p.get("api_key")
-    if kind == "ollama":
-        async with httpx.AsyncClient(timeout=180) as h:
-            r=await h.post(base+"/api/generate",json={"model":model,"prompt":prompt,"stream":False})
-            r.raise_for_status()
-            return r.json()["response"]
     if not key:
         raise ProviderFailure("مفتاح API غير مضبوط")
     async with httpx.AsyncClient(timeout=90) as h:
