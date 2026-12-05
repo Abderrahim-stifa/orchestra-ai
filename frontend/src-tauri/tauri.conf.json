@@ -26,13 +26,25 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
-    "externalBin": ["binaries/orchestra-backend"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "externalBin": [
+      "binaries/orchestra-backend"
+    ],
     "windows": {
       "nsis": {
         "displayLanguageSelector": false,
-        "languages": ["Arabic", "English"]
+        "languages": [
+          "Arabic",
+          "English"
+        ]
       }
-    }
+    },
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ]
   }
 }
