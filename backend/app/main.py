@@ -115,11 +115,18 @@ async def create_task(t:Task):
     with db() as c:
         c.execute("INSERT INTO tasks(id,prompt,status) VALUES(?,?,?)",(tid,t.prompt,"running"))
         ps=[dict(x) for x in c.execute("SELECT * FROM providers WHERE enabled=1")]
+    available_count=len(ps)
     ps=[p for p in ps if not p["external"] or t.external_data_consent]
     ps.sort(key=lambda p:(0 if not p["external"] or p["free_tier"] else 1,
                           0 if p["quota_remaining"] is not None and p["quota_remaining"]>0 else 1,
                           p["priority"]))
     errors=[]
+    if not ps:
+        message=("يوجد مزوّد خارجي، لكن يلزم إذنك قبل إرسال المهمة إليه." if available_count else
+                 "لم يُعثر على محرك ذكاء اصطناعي محلي أو مزوّد متصل. شغّل Ollama مع نموذج محلي؛ سيكتشفه ORCHESTRA ويربطه تلقائياً، أو أضف مزوّداً بعد موافقتك.")
+        with db() as c:
+            c.execute("UPDATE tasks SET status='failed',error=? WHERE id=?",(message,tid))
+        return {"task_id":tid,"status":"needs_setup","message":message}
     for p in ps[:max(1,min(t.max_attempts,20))]:
         try:
             result=await asyncio.wait_for(run(p,t.prompt),timeout=max(5,min(t.max_seconds,600)))
@@ -136,10 +143,10 @@ async def create_task(t:Task):
                 c.execute("INSERT INTO executions(task_id,provider,status,detail) VALUES(?,?,?,?)",
                           (tid,p["name"],"failed",msg))
     with db() as c:
-        c.execute("UPDATE tasks SET status='waiting',error=? WHERE id=?",
+        c.execute("UPDATE tasks SET status='failed',error=? WHERE id=?",
                   (json.dumps(errors,ensure_ascii=False),tid))
-    return {"task_id":tid,"status":"waiting","errors":errors,
-            "message":"لم ينجح أي مزوّد مؤهل؛ حُفظت المهمة."}
+    return {"task_id":tid,"status":"failed","errors":errors,
+            "message":"تعذّر التنفيذ عبر المزوّدين المتصلين. لم نترك المهمة معلّقة؛ راجع تفاصيل الخطأ ثم أعد المحاولة."}
 
 @app.get("/api/tasks/{tid}")
 def task_detail(tid:str):
